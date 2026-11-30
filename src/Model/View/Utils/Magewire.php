@@ -10,10 +10,7 @@ declare(strict_types=1);
 
 namespace Magewirephp\MagewireAdmin\Model\View\Utils;
 
-use Magento\Backend\Setup\ConfigOptionsList as BackendConfigOptionsList;
-use Magento\Framework\App\DeploymentConfig;
-use Magento\Framework\Exception\FileSystemException;
-use Magento\Framework\Exception\RuntimeException;
+use Magento\Backend\Model\UrlInterface as BackendUrlInterface;
 use Magewirephp\Magewire\Model\Magento\System\ConfigMagewire as MagewireSystemConfig;
 use Magewirephp\Magewire\Model\View\Utils\Magewire\Builder;
 use Magewirephp\Magewire\Model\View\Utils\Magewire\Features as FeaturesViewUtil;
@@ -23,7 +20,7 @@ use Psr\Log\LoggerInterface;
 class Magewire extends \Magewirephp\Magewire\Model\View\Utils\Magewire
 {
     public function __construct(
-        private readonly DeploymentConfig $deploymentConfig,
+        private readonly BackendUrlInterface $backendUrl,
         Builder $builder,
         FeaturesViewUtil $features,
         MechanismsViewUtil $mechanisms,
@@ -34,13 +31,16 @@ class Magewire extends \Magewirephp\Magewire\Model\View\Utils\Magewire
     }
 
     /**
-     * @throws FileSystemException
-     * @throws RuntimeException
+     * Builds the admin update URI as {admin base path}/{admin front name}/magewire/update.
+     *
+     * The admin has no store view, so the path comes from the admin base URL. That URL already
+     * includes a subdirectory install, "index.php" when rewrites are off, and a custom admin URL.
+     * The front name comes from the backend URL model, so it also follows a custom admin path.
      */
     public function getUpdateUri(): string
     {
-        return '/' .
-            $this->deploymentConfig->get(BackendConfigOptionsList::CONFIG_PATH_BACKEND_FRONTNAME) .
-            parent::getUpdateUri();
+        $basePath = rtrim((string) parse_url($this->backendUrl->getBaseUrl(), PHP_URL_PATH), '/');
+
+        return $basePath . '/' . trim((string) $this->backendUrl->getAreaFrontName(), '/') . '/magewire/update';
     }
 }
